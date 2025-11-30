@@ -1,4 +1,4 @@
-import { useReducer } from "react";
+import { useReducer, useMemo } from "react";
 import type { SortOption, ViewMode } from "@/features/workspace/shared/types";
 import { WorkspaceContext, WorkspaceDispatchContext } from "@/features/workspace/shared/context";
 import type { Board } from "@/shared/lib/types";
@@ -9,7 +9,7 @@ const boards = [
         title: 'Project Alpha',
         description: 'Main project board',
         workspaceId: 'workspace-1',
-        createdAt: new Date(),
+        createdAt: new Date('2025-11-10'),
         members: ['user-1', 'user-2'],
         listIds: ['list-1', 'list-2', 'list-3']
     },
@@ -18,7 +18,7 @@ const boards = [
         title: 'Marketing Campaign',
         description: 'Q4 Marketing initiatives',
         workspaceId: 'workspace-1',
-        createdAt: new Date(),
+        createdAt: new Date('2025-02-10'),
         members: ['user-2', 'user-3'],
         listIds: ['list-4']
     },
@@ -27,7 +27,7 @@ const boards = [
         title: 'Personal Todo',
         description: 'Personal tasks and goals',
         workspaceId: 'workspace-2',
-        createdAt: new Date(),
+        createdAt: new Date('2025-11-02'),
         members: ['user-1'],
         listIds: ['list-5']
     }
@@ -66,8 +66,35 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         }
     );
 
+    const filteredAndSortedBoards = useMemo(() => {
+      let result = [...state.boards];
+      if(state.searchQuery){
+        const query = state.searchQuery.toLowerCase();
+        result = result.filter(board => 
+            board.title.toLowerCase().includes(query) ||
+            board.description?.toLowerCase().includes(query)
+        );
+      }
+
+      result.sort((a, b) => {
+        switch(state.sortBy){
+          case 'az':
+              return a.title.localeCompare(b.title);
+          case 'za':
+              return b.title.localeCompare(a.title);
+          case 'recent':
+              return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+          case 'oldest':
+              return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+          default:
+              return 0;
+        }
+      });
+        return result;
+    }, [state.boards, state.searchQuery, state.sortBy]);
+
     return (
-        <WorkspaceContext value={state}>
+        <WorkspaceContext value={{ ...state, boards: filteredAndSortedBoards}}>
             <WorkspaceDispatchContext value={dispatch}>
                 {children}
             </WorkspaceDispatchContext>
